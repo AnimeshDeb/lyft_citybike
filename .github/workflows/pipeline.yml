@@ -44,8 +44,8 @@ jobs:
          SASL_MECHANISM: ${{ secrets.SASL_MECHANISM }}
          SASL_PLAIN_USERNAME: ${{ secrets.SASL_PLAIN_USERNAME }}
          KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
-         SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-         SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+         SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+         SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: python consumer.py
 
       - name: 3. Run dbt (view + 3 tables)
