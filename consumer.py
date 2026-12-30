@@ -107,7 +107,8 @@ def main():
             #checking for up to 100 msgs
 
             records=consumer.poll(timeout_ms=1000, max_records=BATCH_SIZE)
-
+            if not records:
+                break#queue empty so exit loop, prevents endless loop in workflow run
             #unpacking and cleaning message. making sure that we are only going to ingest columns into db
             #that we have in db and reject any other incoming columns
 
