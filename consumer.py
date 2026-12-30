@@ -54,8 +54,8 @@ consumer=KafkaConsumer(
         sasl_plain_username=sasl_username,
         sasl_plain_password=kp,
         ssl_cafile="ca.pem",
-        value_deserializer=lambda v: json.loads(v.decode("utf-8")) #decoding bytes into python dict
-
+        value_deserializer=lambda v: json.loads(v.decode("utf-8")), #decoding bytes into python dict
+        consumer_timeout_ms=10000
 )
 
 #our columns in db that exist
