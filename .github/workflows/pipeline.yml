@@ -30,18 +30,22 @@ jobs:
 
       - name: 1. Run Kafka Producer
         env:
-          KAFKA_BOOTSTRAP_SERVERS: ${{ secrets.KAFKA_BOOTSTRAP_SERVERS }}
-          KAFKA_USERNAME: ${{ secrets.KAFKA_USERNAME }}
-          KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
+         SERVER_NAME: ${{ secrets.SERVER_NAME }}
+         SECURITY_PROTOCAL: ${{ secrets.SECURITY_PROTOCAL }}
+         SASL_MECHANISM: ${{ secrets.SASL_MECHANISM }}
+         SASL_PLAIN_USERNAME: ${{ secrets.SASL_PLAIN_USERNAME }}
+         KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
         run: python producer.py
 
       - name: 2. Run Kafka Consumer
         env:
-          KAFKA_BOOTSTRAP_SERVERS: ${{ secrets.KAFKA_BOOTSTRAP_SERVERS }}
-          KAFKA_USERNAME: ${{ secrets.KAFKA_USERNAME }}
-          KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+         SERVER_NAME: ${{ secrets.SERVER_NAME }}
+         SECURITY_PROTOCAL: ${{ secrets.SECURITY_PROTOCAL }}
+         SASL_MECHANISM: ${{ secrets.SASL_MECHANISM }}
+         SASL_PLAIN_USERNAME: ${{ secrets.SASL_PLAIN_USERNAME }}
+         KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
+         SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+         SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: python consumer.py
 
       - name: 3. Run dbt (view + 3 tables)
