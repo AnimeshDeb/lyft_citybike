@@ -1,0 +1,12 @@
+citibike_dbt:
+  target: prod
+  outputs:
+    prod:
+      type: postgres
+      host: "{{ env_var('supabase_host') }}"
+      user: "{{ env_var('supabase_user') }}"
+      password: "{{ env_var('supabase_password') }}"
+      port: "{{ env_var('supabase_port') | int }}"
+      dbname: "{{ env_var('supabase_db') }}"
+      schema: public
+      threads: 4
