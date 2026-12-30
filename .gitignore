@@ -1,4 +1,17 @@
+# Secrets & certs
 .env
-/ca.perm
+*.pem
 
+# dbt generated folders (works at root or in subfolders)
+logs/
+target/
+dbt_packages/
 
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Scratch scripts
+kafka_test.py

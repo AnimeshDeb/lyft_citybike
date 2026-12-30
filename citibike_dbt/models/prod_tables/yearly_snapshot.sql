@@ -1,0 +1,30 @@
+{{config(materialized='table')}}
+
+
+WITH year_snapshot AS (
+
+SELECT *,  EXTRACT(YEAR FROM ingested_at)  AS  yr
+FROM {{ref('stg_station_status')}}
+
+
+),
+
+aggregated_stats as (
+
+
+    SELECT station_id,
+    sum(num_bikes_available) as num_bikes_available,
+    sum(num_ebikes_available) as num_ebikes_available,
+    sum(num_bikes_disabled) as num_bikes_disabled,
+    sum(num_docks_available) as num_docks_available,
+    sum(num_docks_disabled) as num_docks_disabled,
+    sum(num_scooters_available) as num_scooters_available,
+    sum(num_scooters_unavailable) as num_scooters_unavailable,
+    max(yr) as yr
+    FROM year_snapshot
+    where is_installed=TRUE and is_renting =TRUE and is_returning=TRUE
+    group by station_id
+    
+)
+SELECT *
+FROM aggregated_stats
