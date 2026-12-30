@@ -51,6 +51,7 @@ jobs:
         run: python consumer.py
 
       - name: 3. Run dbt (view + 3 tables)
+        working-directory: citibike_dbt
         env:
           SUPABASE_HOST: ${{ secrets.SUPABASE_HOST }}
           SUPABASE_USER: ${{ secrets.SUPABASE_USER }}
