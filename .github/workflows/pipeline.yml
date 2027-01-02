@@ -1,14 +1,16 @@
-name: Citibike Ingestion and dbt Pipeline
+name: Citibike Daily Ingestion Pipeline
 
 on:
   schedule:
-    - cron: '*/5 * * * *' # Runs every 5 minutes
-  workflow_dispatch:      # Adds a manual "Run workflow" button in the Actions tab
+    - cron: '0 5 * * *'   # Daily at 12:00 AM EST (05:00 UTC)
+  workflow_dispatch:      # Manual "Run workflow" button
+
 concurrency:
   group: citibike-pipeline
   cancel-in-progress: false
+
 jobs:
-  fetch-and-transform:
+  fetch-and-ingest:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repo
@@ -20,10 +22,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: |
-          pip install dbt-postgres
-         
-          pip install requests supabase kafka-python python-dotenv
+        run: pip install requests supabase kafka-python python-dotenv
 
       - name: Create ca.pem file
         env:
@@ -32,30 +31,20 @@ jobs:
 
       - name: 1. Run Kafka Producer
         env:
-         SERVER_NAME: ${{ secrets.SERVER_NAME }}
-         SECURITY_PROTOCAL: ${{ secrets.SECURITY_PROTOCAL }}
-         SASL_MECHANISM: ${{ secrets.SASL_MECHANISM }}
-         SASL_PLAIN_USERNAME: ${{ secrets.SASL_PLAIN_USERNAME }}
-         KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
+          SERVER_NAME: ${{ secrets.SERVER_NAME }}
+          SECURITY_PROTOCAL: ${{ secrets.SECURITY_PROTOCAL }}
+          SASL_MECHANISM: ${{ secrets.SASL_MECHANISM }}
+          SASL_PLAIN_USERNAME: ${{ secrets.SASL_PLAIN_USERNAME }}
+          KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
         run: python producer.py
 
       - name: 2. Run Kafka Consumer
         env:
-         SERVER_NAME: ${{ secrets.SERVER_NAME }}
-         SECURITY_PROTOCAL: ${{ secrets.SECURITY_PROTOCAL }}
-         SASL_MECHANISM: ${{ secrets.SASL_MECHANISM }}
-         SASL_PLAIN_USERNAME: ${{ secrets.SASL_PLAIN_USERNAME }}
-         KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
-         SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
-         SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SERVER_NAME: ${{ secrets.SERVER_NAME }}
+          SECURITY_PROTOCAL: ${{ secrets.SECURITY_PROTOCAL }}
+          SASL_MECHANISM: ${{ secrets.SASL_MECHANISM }}
+          SASL_PLAIN_USERNAME: ${{ secrets.SASL_PLAIN_USERNAME }}
+          KAFKA_PASSWORD: ${{ secrets.KAFKA_PASSWORD }}
+          SUPABASE_PROJECT_URL: ${{ secrets.SUPABASE_PROJECT_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: python consumer.py
-
-      - name: 3. Run dbt (view + 3 tables)
-        working-directory: citibike_dbt
-        env:
-          supabase_host: ${{ secrets.SUPABASE_HOST }}
-          supabase_user: ${{ secrets.SUPABASE_USER }}
-          supabase_password: ${{ secrets.SUPABASE_PASSWORD }}
-          supabase_db: ${{ secrets.SUPABASE_DB }}
-          supabase_port: ${{ secrets.SUPABASE_PORT }}
-        run: dbt run --profiles-dir .
