@@ -1,0 +1,45 @@
+name: dbt Scheduled Snapshots
+
+on:
+  schedule:
+    - cron: '15 5 * * 0'   # Weekly: Sundays at 12:15 AM EST (05:15 UTC)
+    - cron: '15 5 1 * *'   # Monthly: 1st of every month at 12:15 AM EST (05:15 UTC)
+    - cron: '15 5 1 1 *'   # Yearly: Jan 1st at 12:15 AM EST (05:15 UTC)
+  workflow_dispatch:       # Allows manual testing of all 3 snapshots anytime
+
+jobs:
+  run-dbt-snapshots:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: citibike_dbt
+    env:
+      supabase_host: ${{ secrets.SUPABASE_HOST }}
+      supabase_user: ${{ secrets.SUPABASE_USER }}
+      supabase_password: ${{ secrets.SUPABASE_PASSWORD }}
+      supabase_db: ${{ secrets.SUPABASE_DB }}
+      supabase_port: ${{ secrets.SUPABASE_PORT }}
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt
+        run: pip install dbt-postgres
+
+      - name: Run Weekly Snapshot
+        if: github.event.schedule == '15 5 * * 0' || github.event_name == 'workflow_dispatch'
+        run: dbt run --select weekly_snapshot --profiles-dir .
+
+      - name: Run Monthly Snapshot
+        if: github.event.schedule == '15 5 1 * *' || github.event_name == 'workflow_dispatch'
+        run: dbt run --select monthly_snapshot --profiles-dir .
+
+      - name: Run Yearly Snapshot
+        if: github.event.schedule == '15 5 1 1 *' || github.event_name == 'workflow_dispatch'
+        run: dbt run --select yearly_snapshot --profiles-dir .
