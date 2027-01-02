@@ -135,3 +135,6 @@ def main():
         if batch:
             flush_to_supabase(batch)
         consumer.close()
+
+if __name__ == "__main__":
+    main()
