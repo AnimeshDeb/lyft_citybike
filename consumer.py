@@ -55,7 +55,7 @@ consumer=KafkaConsumer(
         sasl_plain_password=kp,
         ssl_cafile="ca.pem",
         value_deserializer=lambda v: json.loads(v.decode("utf-8")), #decoding bytes into python dict
-        consumer_timeout_ms=10000
+        consumer_timeout_ms=15000
 )
 
 #our columns in db that exist
@@ -94,51 +94,44 @@ def flush_to_supabase(batch: list[dict])->None:
 
     consumer.commit()
     print(f"Flushed {len(batch)} rows to supabase and committed offsets.")
-
-
+#Edited main() code so it doesnt exit on first poll, which will be empty since the first poll is spent on negotiiating consumer groups and partition assignments
 def main():
-    batch=[]
-    last_flush=time.time()
+    batch = []
+    last_flush = time.time()
+    empty_polls = 0
+    MAX_EMPTY_POLLS = 5  # 5 x 3s = 15s of no messages before exiting
 
     print(f"Listening to '{TOPIC}'...")
 
     try:
         while True:
-            #checking for up to 100 msgs
+            records = consumer.poll(timeout_ms=3000, max_records=BATCH_SIZE)
 
-            records=consumer.poll(timeout_ms=1000, max_records=BATCH_SIZE)
             if not records:
-                break#queue empty so exit loop, prevents endless loop in workflow run
-            #unpacking and cleaning message. making sure that we are only going to ingest columns into db
-            #that we have in db and reject any other incoming columns
+                empty_polls += 1
+                if empty_polls >= MAX_EMPTY_POLLS:
+                    print("No more messages, exiting.")
+                    break
+                continue
 
-            #messages are the partitions
-            #msg is each individual record (relating to each offset) in each partition
-            #msg.value is the dictionary for the associated key in each msg (indiviual record)
-            #we pass entire dictionary into clean_record 
+            empty_polls = 0  # Reset counter whenever messages arrive
+
             for messages in records.values():
                 for msg in messages:
                     batch.append(clean_record(msg.value))
 
-            #checking if batch is full or 5 seconds have passed
-
-            elapsed=time.time()-last_flush 
-            if len(batch)>=BATCH_SIZE or (batch and elapsed>=FLUSH_INTERVAL_SEC):
+            elapsed = time.time() - last_flush
+            if len(batch) >= BATCH_SIZE or (batch and elapsed >= FLUSH_INTERVAL_SEC):
                 try:
                     flush_to_supabase(batch)
                     batch.clear()
-                    last_flush=time.time()
+                    last_flush = time.time()
                 except Exception as e:
-
                     print(f"Supabase write failed, retrying in 2s: {e}")
                     time.sleep(2)
     except KeyboardInterrupt:
         print("Stopping consumer...")
     finally:
-
-        #saving any leftover messages before shtting down
         if batch:
             flush_to_supabase(batch)
         consumer.close()
-if __name__=="__main__":
-    main()
